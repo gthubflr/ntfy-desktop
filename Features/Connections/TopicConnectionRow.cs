@@ -7,7 +7,7 @@ namespace NtfyDesktop.Features.Connections;
 // TopicConnectionStatusChanged without rebuilding the whole list.
 public sealed class TopicConnectionRow
 {
-    private static readonly Brush ConnectedBrush    = Frozen(Color.FromRgb(0x16, 0xA3, 0x4A));
+    private static readonly Brush ConnectedBrush    = Frozen(Domain.Palette.Purple);
     private static readonly Brush ConnectingBrush   = Frozen(Color.FromRgb(0xEA, 0x58, 0x0C));
     private static readonly Brush DisconnectedBrush = Frozen(Color.FromRgb(0xDC, 0x26, 0x26));
 

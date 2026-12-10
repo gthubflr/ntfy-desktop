@@ -4,6 +4,7 @@ using NtfyDesktop.Features.Connections;
 using NtfyDesktop.Features.Feed;
 using NtfyDesktop.Features.History;
 using NtfyDesktop.Features.Notifications;
+using NtfyDesktop.Features.Publish;
 using NtfyDesktop.Features.Rules;
 using NtfyDesktop.Features.Settings;
 using NtfyDesktop.Features.Shell;
@@ -21,6 +22,7 @@ public static class AppCompositionExtensions
         
         services.AddShell();
         services.AddNotifications();
+        services.AddPublish();
         services.AddConnections();
         services.AddFeeds();
         services.AddHistory();

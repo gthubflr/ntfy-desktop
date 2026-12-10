@@ -1,0 +1,154 @@
+<ui:FluentWindow x:Class="NtfyDesktop.Features.Publish.PublishDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Publish message"
+                 Width="600"
+                 Height="720"
+                 MinWidth="520"
+                 MinHeight="480"
+                 WindowStartupLocation="CenterOwner"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="None"
+                 ShowInTaskbar="False">
+
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </ui:FluentWindow.Resources>
+
+    <DockPanel>
+        <ui:TitleBar DockPanel.Dock="Top" Title="Publish message" />
+
+        <StackPanel DockPanel.Dock="Bottom" Margin="24,8,24,20">
+            <ui:TextBlock x:Name="StatusText"
+                          TextWrapping="Wrap"
+                          Margin="0,0,0,8"
+                          Text="{Binding Status}"
+                          Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+                <ui:TextBlock.Style>
+                    <Style TargetType="ui:TextBlock" BasedOn="{StaticResource {x:Type ui:TextBlock}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ui:TextBlock.Style>
+            </ui:TextBlock>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Appearance="Secondary" Content="Close" Width="100" Margin="0,0,8,0" IsCancel="True" />
+                <ui:Button Appearance="Primary"
+                           Content="Send"
+                           Width="120"
+                           Icon="{ui:SymbolIcon Send24}"
+                           Command="{Binding SendCommand}" />
+            </StackPanel>
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24,8,24,8">
+                <ui:TextBlock FontTypography="BodyStrong" Text="Topic" />
+                <ComboBox Margin="0,4,0,2"
+                          ItemsSource="{Binding Targets}"
+                          DisplayMemberPath="Label"
+                          SelectedItem="{Binding Target}" />
+                <ui:TextBlock TextWrapping="Wrap"
+                              FontTypography="Caption"
+                              Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                              Text="⚠ This server uses plain HTTP, so the message is sent without your credentials."
+                              Visibility="{Binding HasInsecureCredentials, Converter={StaticResource BoolToVis}}" />
+
+                <ui:TextBlock FontTypography="BodyStrong" Text="Title" Margin="0,12,0,0" />
+                <ui:TextBox Margin="0,4,0,0" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+
+                <ui:TextBlock FontTypography="BodyStrong" Text="Message" Margin="0,12,0,0" />
+                <TextBox Margin="0,4,0,0"
+                         MinHeight="90"
+                         MaxHeight="200"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}" />
+                <CheckBox Margin="0,4,0,0" Content="Format as Markdown" IsChecked="{Binding Markdown}" />
+
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Priority" />
+                        <ComboBox Margin="0,4,0,0"
+                                  ItemsSource="{Binding Priorities}"
+                                  SelectedItem="{Binding Priority}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                        <ui:TextBlock FontTypography="BodyStrong" Text="Tags" />
+                        <ui:TextBox Margin="0,4,0,0"
+                                    PlaceholderText="warning, skull"
+                                    Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </Grid>
+
+                <ui:TextBlock FontTypography="BodyStrong" Text="Click URL" Margin="0,12,0,0" />
+                <ui:TextBox Margin="0,4,0,0"
+                            PlaceholderText="https://…"
+                            Text="{Binding Click, UpdateSourceTrigger=PropertyChanged}" />
+
+                <ui:TextBlock FontTypography="BodyStrong" Text="Action buttons" Margin="0,16,0,4" />
+                <ItemsControl ItemsSource="{Binding Actions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8"
+                                    Margin="0,0,0,8">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" />
+                                        <ui:TextBox Grid.Column="1"
+                                                    Margin="8,0,8,0"
+                                                    PlaceholderText="Button label"
+                                                    Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" />
+                                        <ui:Button Grid.Column="2"
+                                                   Appearance="Secondary"
+                                                   Icon="{ui:SymbolIcon Delete24}"
+                                                   ToolTip="Remove button"
+                                                   Command="{Binding DataContext.RemoveActionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                   CommandParameter="{Binding}" />
+                                    </Grid>
+                                    <ui:TextBox Margin="0,8,0,0"
+                                                PlaceholderText="{Binding ValueHint}"
+                                                Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Grid Margin="0,8,0,0"
+                                          Visibility="{Binding IsHttp, Converter={StaticResource BoolToVis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="90" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox ItemsSource="{Binding Methods}" SelectedItem="{Binding Method}" />
+                                        <ui:TextBox Grid.Column="1"
+                                                    Margin="8,0,0,0"
+                                                    PlaceholderText="Request body (optional)"
+                                                    Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ui:Button Appearance="Secondary"
+                           Content="Add button"
+                           Icon="{ui:SymbolIcon Add24}"
+                           IsEnabled="{Binding CanAddAction}"
+                           Command="{Binding AddActionCommand}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</ui:FluentWindow>

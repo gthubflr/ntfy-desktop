@@ -58,6 +58,8 @@ NtfyDesktop/
 - Writes through to `AppSettings.IsPaused` and `TopicSettings.IsPaused`.
 - Publishes `NotificationsStatusChanged` (global) and `TopicNotificationsStatusChanged(id, isPaused)` (per topic) on the bus.
 
+- Timed snooze: `SnoozeAll(until)` / `SnoozeTopic(id, until)` set `SnoozedUntil` (mutually exclusive with `IsPaused`). The gate compares against the clock, so delivery is right without any timer; `SnoozeExpiryService` polls every 15 s only to clear expired values and refresh the UI.
+
 `ShowToastNotification` handles `NtfyMessageReceived` and gates delivery through `NotificationGate`. If the gate says suppressed, the message is still written to history — only the toast is dropped.
 
 ### Connection ↔ Notification separation
@@ -114,6 +116,16 @@ The notification rule engine (`Features/Rules/`) suppresses noise, folds paired 
 - **`PackWriter`** is the inverse of `PackParser` — canonical serialisation (behaviourally-inert fields and comments are not preserved). Editor view-models (`PackViewModel`/`RuleViewModel` subtypes/`MatcherViewModel`) validate before save.
 - **Guided authoring (editor VMs).** The forms don't make users write regex. A shared `MatcherViewModel` exposes each title/body field as text + a `MatchMode` (**Contains** / **Equals** / **Regex**); Contains/Equals are `Regex.Escape`-d into the stored pattern, Regex is raw (and how a loaded pack is shown, since an escape can't be reversed). Topic is a dropdown of subscribed topics labelled `Group / DisplayName` but storing the raw ntfy name. `ExpectRuleViewModel` durations are a number + unit (`DurationUnit`) so they're valid by construction. `CorrelateRuleViewModel` keys have a `KeyMode`: **Simple** builds `label\s*(?<key>id)` from a "text before the id" field + an id-shape (`Number`/`Word`/`Anything`), **Regex** is raw. A **"Pick…"** button (`SampleMessagePickerWindow`) fills a field from a recent stored message, and `RuleTemplates` seeds pre-filled starter rules. All VMs `TryValidate` before save (regex compiles, required fields), and `PackViewModel.ToJson` goes through `PackWriter`.
 - **Preview & apply against history.** `PackHistorySimulator` runs one pack over an ordered history slice (reusing the engine's static `RuleEngine.EvaluateAgainst` + an `InMemoryIncidentStore`) to show what it *would* do, including detected `expect` absence windows; results surface in a dedicated `RulePreviewWindow` (effect-badged rows + a gaps section). `RulePackHistoryService.Apply` is an **additive backfill**: it re-runs the selected pack and OR-s its hide/fold into the stored `suppressed` flag (via `SuppressMessage`), never clearing it, never touching toasts, skipping `expect`. There is deliberately no auto-undo (a full recompute/reset is deferred). Preview and apply share one **scope** (topic + row-limit, default **All**) so the previewed count is exactly what apply commits. The manager footer separates **Apply** (save, keep editing) from **Save** (save and close).
+
+### Publish
+
+`Features/Publish/` — `PublishService` POSTs ntfy's JSON publish format to the server root. The `Authorization` header is only sent over https and redirects are not followed. `PublishDialog` is opened from the feed header and the topic context menu.
+
+### Settings transfer
+
+`Features/Settings/Transfer/` — `SettingsTransfer` exports servers, topics, preferences, rule packs and credentials as one file encrypted with a user password (PBKDF2-SHA256, AES-256-GCM), because DPAPI values can't move between machines. The history key and window placement stay local. Import writes `.before-import` backups; the GUI updates the live `AppSettings` and restarts. `TransferCli` serves `--export-settings` / `--import-settings` before WPF starts.
+
+The accent colour is fixed (`Domain/Palette.cs`) rather than following Windows.
 
 ### Shell
 

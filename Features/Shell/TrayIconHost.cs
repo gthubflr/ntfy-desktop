@@ -8,7 +8,7 @@ using NtfyDesktop.Features.Notifications;
 namespace NtfyDesktop.Features.Shell;
 
 // Owns the system-tray icon: the app's bell glyph on a background coloured by
-// connection status (green / amber / red), so health reads at a glance without
+// connection status (purple / amber / red), so health reads at a glance without
 // opening the window. Pause is independent — it doesn't change the icon (sockets
 // aren't unhealthy when paused); it only flips the menu item label and tooltip.
 internal sealed class TrayIconHost : IDisposable
@@ -106,6 +106,11 @@ internal sealed class TrayIconHost : IDisposable
         menu.Items.Add(new MenuItem { Header = "Show", Command = new RelayCommand(app.ShowMainWindow) });
         menu.Items.Add(new Separator());
         menu.Items.Add(pauseItem);
+
+        var snooze = new MenuItem { Header = "Snooze" };
+        SnoozeMenu.AddItems(snooze.Items, app.SnoozeAll);
+        menu.Items.Add(snooze);
+        menu.Items.Add(new MenuItem { Header = "Mark all as read", Command = new RelayCommand(app.MarkAllRead) });
         menu.Items.Add(new Separator());
         menu.Items.Add(new MenuItem { Header = "Disconnect all", Command = new RelayCommand(app.DisconnectAllConnections) });
         menu.Items.Add(new MenuItem { Header = "Reconnect all",  Command = new RelayCommand(app.ReconnectAllConnections) });

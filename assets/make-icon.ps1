@@ -3,16 +3,14 @@
 #   powershell.exe -ExecutionPolicy Bypass -File assets\make-icon.ps1
 #
 # Outputs (all in this folder):
-#   app.ico              — teal→green gradient (taskbar / window / exe)
+#   app.ico              — dark purple gradient (taskbar / window / exe)
 #   icon-256.png         — 256px PNG for README / docs
-#   tray-connected.ico   — white bell on green   (connection healthy)
+#   tray-connected.ico   — white bell on purple  (connection healthy)
 #   tray-degraded.ico    — white bell on amber    (reconnecting)
 #   tray-disconnected.ico— white bell on red      (down)
 #
 # Design: white notification bell (Material Design "notifications" glyph, Apache-2.0)
-# on a rounded square. The app icon's gradient is sampled from ntfy's own logo palette
-# so the icon reads as part of the ntfy family; the bell keeps it distinct from the
-# official terminal/speech-bubble mark. Tray variants swap the background to encode
+# on a rounded square in dark purple (matching Domain/Palette.cs). Tray variants swap the background to encode
 # connection state (matching the title-bar pip colours).
 
 Add-Type -AssemblyName PresentationCore, PresentationFramework, WindowsBase, System.Xaml
@@ -109,9 +107,9 @@ function Solid([byte]$r, [byte]$g, [byte]$b) {
     return $brush
 }
 
-# ---- app icon: teal → green diagonal gradient (ntfy palette) ----
-$c1 = [System.Windows.Media.Color]::FromRgb(0x36, 0x8C, 0x7C)  # #368C7C
-$c2 = [System.Windows.Media.Color]::FromRgb(0x4F, 0xB7, 0xA2)  # #4FB7A2
+# ---- app icon: dark purple diagonal gradient ----
+$c1 = [System.Windows.Media.Color]::FromRgb(0x3B, 0x07, 0x64)  # #3B0764
+$c2 = [System.Windows.Media.Color]::FromRgb(0x5B, 0x21, 0xB6)  # #5B21B6
 $gradient = New-Object System.Windows.Media.LinearGradientBrush($c1, $c2, 45.0)
 $gradient.Freeze()
 
@@ -124,7 +122,7 @@ Save-Ico $appMaster $appSizes (Join-Path $PSScriptRoot 'app.ico')
 # Bigger bell + less padding than the app icon, since the tray renders at ~16px.
 $traySizes = 16, 24, 32, 48
 $trayTarget = 206.0; $trayInset = 4.0; $trayRadius = 40.0
-Save-Ico (New-Master (Solid 0x16 0xA3 0x4A) $trayTarget $trayInset $trayRadius) $traySizes (Join-Path $PSScriptRoot 'tray-connected.ico')    # green
+Save-Ico (New-Master (Solid 0x4C 0x1D 0x95) $trayTarget $trayInset $trayRadius) $traySizes (Join-Path $PSScriptRoot 'tray-connected.ico')    # purple
 Save-Ico (New-Master (Solid 0xEA 0x58 0x0C) $trayTarget $trayInset $trayRadius) $traySizes (Join-Path $PSScriptRoot 'tray-degraded.ico')     # orange
 Save-Ico (New-Master (Solid 0xDC 0x26 0x26) $trayTarget $trayInset $trayRadius) $traySizes (Join-Path $PSScriptRoot 'tray-disconnected.ico') # red
 

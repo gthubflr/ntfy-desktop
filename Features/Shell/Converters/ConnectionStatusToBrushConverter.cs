@@ -5,11 +5,11 @@ using NtfyDesktop.Features.Connections;
 
 namespace NtfyDesktop.Features.Shell.Converters;
 
-// Green/amber/red pip used in the title bar to signal connection health.
+// Purple/amber/red pip used in the title bar to signal connection health.
 // Pause is a separate concern — rendered as its own chip, not folded in here.
 public sealed class ConnectionStatusToBrushConverter : IValueConverter
 {
-    private static readonly Brush _connected    = Frozen(Color.FromRgb(0x16, 0xA3, 0x4A));
+    private static readonly Brush _connected    = Frozen(Domain.Palette.Purple);
     private static readonly Brush _degraded     = Frozen(Color.FromRgb(0xEA, 0x58, 0x0C));
     private static readonly Brush _disconnected = Frozen(Color.FromRgb(0xDC, 0x26, 0x26));
 

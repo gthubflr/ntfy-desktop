@@ -480,3 +480,7 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
+
+# The "publish/" rule above also matches these source folders on case-insensitive file systems.
+!Features/Publish/
+!NtfyDesktop.Tests/Publish/

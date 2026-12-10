@@ -377,6 +377,31 @@
                     </Grid>
                 </Border>
 
+                <!-- ======================= BACKUP ======================= -->
+                <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Backup" />
+
+                <Border Style="{StaticResource SettingRow}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,24,0">
+                            <ui:TextBlock Style="{StaticResource RowTitle}" Text="Export and import settings" />
+                            <ui:TextBlock Style="{StaticResource RowDescription}" Text="Servers, topics, preferences, rule packs, tokens and passwords in one password-encrypted file. Message history is not included." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button Appearance="Secondary"
+                                       Content="Export…"
+                                       Margin="0,0,8,0"
+                                       Click="OnExportClicked" />
+                            <ui:Button Appearance="Secondary"
+                                       Content="Import…"
+                                       Click="OnImportClicked" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
                 <!-- ======================= UPDATES ======================= -->
                 <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Updates" />
 

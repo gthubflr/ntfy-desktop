@@ -1,11 +1,15 @@
 using NtfyDesktop.Core.Messaging;
 using NtfyDesktop.Features.Notifications.Events;
 using NtfyDesktop.Features.Settings;
+using NtfyDesktop.Features.Topics;
 
 namespace NtfyDesktop.Features.Notifications;
 
 // Owns the notification-pause read/write surface. Writes through to
-// AppSettings.IsPaused (global) and TopicSettings.IsPaused (per topic).
+// AppSettings (global) and TopicSettings (per topic).
+//
+// Two kinds of mute share this gate: the manual pause (IsPaused, until resumed) and the
+// timed snooze (SnoozedUntil, expires by itself). At most one of them is set per scope.
 //
 // Per-topic pause is keyed by TopicId (topic names are no longer unique across
 // servers). The pause axis is independent of the socket: sockets stay open while
@@ -15,56 +19,87 @@ namespace NtfyDesktop.Features.Notifications;
 // Pause changes are broadcast on the bus: NotificationsStatusChanged (global) and
 // TopicNotificationsStatusChanged (per topic). Fire-and-forget — consumers are UI
 // surfaces that re-read / update targeted state.
-public sealed class NotificationGate(AppSettings settings)
+public sealed class NotificationGate(AppSettings settings, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+
     public NotificationStatus GlobalStatus =>
-        settings.IsPaused ? NotificationStatus.Paused : NotificationStatus.Active;
+        IsGloballyPaused ? NotificationStatus.Paused : NotificationStatus.Active;
 
-    public bool IsGloballyPaused => settings.IsPaused;
+    public bool IsGloballyPaused => settings.IsPaused || IsRunning(settings.SnoozedUntil);
 
-    public bool IsTopicPaused(Guid topicId)
-    {
-        if (settings.IsPaused) return true;
-        return settings.GetTopicById(topicId)?.IsPaused ?? false;
-    }
+    /// <summary>End of the running global snooze, or null when not snoozed.</summary>
+    public DateTimeOffset? GlobalSnoozedUntil =>
+        IsRunning(settings.SnoozedUntil) ? settings.SnoozedUntil : null;
 
-    // True only when the per-topic flag is set (ignores global pause).
+    public bool IsTopicPaused(Guid topicId) =>
+        IsGloballyPaused || IsTopicSpecificallyPaused(topicId);
+
+    // True only when the topic itself is paused or snoozed (ignores global pause).
     // Used by UI surfaces that need to distinguish "topic-specific pause" from
     // "everything paused".
     public bool IsTopicSpecificallyPaused(Guid topicId) =>
-        settings.GetTopicById(topicId)?.IsPaused ?? false;
+        settings.GetTopicById(topicId) is { } t && (t.IsPaused || IsRunning(t.SnoozedUntil));
 
-    public void PauseAll()
+    public DateTimeOffset? TopicSnoozedUntil(Guid topicId) =>
+        settings.GetTopicById(topicId) is { } t && IsRunning(t.SnoozedUntil) ? t.SnoozedUntil : null;
+
+    public void PauseAll() => SetGlobal(paused: true, until: null);
+
+    public void ResumeAll() => SetGlobal(paused: false, until: null);
+
+    public void SnoozeAll(DateTimeOffset until) => SetGlobal(paused: false, until);
+
+    public void PauseTopic(Guid topicId) => SetTopic(topicId, paused: true, until: null);
+
+    public void ResumeTopic(Guid topicId) => SetTopic(topicId, paused: false, until: null);
+
+    public void SnoozeTopic(Guid topicId, DateTimeOffset until) => SetTopic(topicId, paused: false, until);
+
+    /// <summary>Clears snoozes whose time has passed (including ones that ran out while the
+    /// app was closed) and announces the change.</summary>
+    public void ExpireSnoozes()
     {
-        if (settings.IsPaused) return;
-        settings.IsPaused = true;
+        var globalExpired = HasRunOut(settings.SnoozedUntil);
+        if (globalExpired) settings.SnoozedUntil = null;
+
+        var expiredTopics = new List<TopicSettings>();
+        foreach (var topic in settings.Topics.ToList())
+        {
+            if (!HasRunOut(topic.SnoozedUntil)) continue;
+            topic.SnoozedUntil = null;
+            expiredTopics.Add(topic);
+        }
+
+        if (!globalExpired && expiredTopics.Count == 0) return;
+
         settings.Save();
-        new NotificationsStatusChanged().PublishAsync();
+        foreach (var topic in expiredTopics)
+            _ = new TopicNotificationsStatusChanged(topic.Id, topic.IsPaused).PublishAsync();
+        if (globalExpired)
+            _ = new NotificationsStatusChanged().PublishAsync();
     }
 
-    public void ResumeAll()
+    private void SetGlobal(bool paused, DateTimeOffset? until)
     {
-        if (!settings.IsPaused) return;
-        settings.IsPaused = false;
+        if (settings.IsPaused == paused && settings.SnoozedUntil == until) return;
+        settings.IsPaused = paused;
+        settings.SnoozedUntil = until;
         settings.Save();
-        new NotificationsStatusChanged().PublishAsync();
+        _ = new NotificationsStatusChanged().PublishAsync();
     }
 
-    public void PauseTopic(Guid topicId)
+    private void SetTopic(Guid topicId, bool paused, DateTimeOffset? until)
     {
         var t = settings.GetTopicById(topicId);
-        if (t is null || t.IsPaused) return;
-        t.IsPaused = true;
+        if (t is null || (t.IsPaused == paused && t.SnoozedUntil == until)) return;
+        t.IsPaused = paused;
+        t.SnoozedUntil = until;
         settings.Save();
-        new TopicNotificationsStatusChanged(topicId, true).PublishAsync();
+        _ = new TopicNotificationsStatusChanged(topicId, paused || until is not null).PublishAsync();
     }
 
-    public void ResumeTopic(Guid topicId)
-    {
-        var t = settings.GetTopicById(topicId);
-        if (t is null || !t.IsPaused) return;
-        t.IsPaused = false;
-        settings.Save();
-        new TopicNotificationsStatusChanged(topicId, false).PublishAsync();
-    }
+    private bool IsRunning(DateTimeOffset? until) => until > _clock.GetUtcNow();
+
+    private bool HasRunOut(DateTimeOffset? until) => until <= _clock.GetUtcNow();
 }

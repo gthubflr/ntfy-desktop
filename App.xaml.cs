@@ -26,7 +26,7 @@ public partial class App : Application
     public const string NAME = "Ntfy Desktop";
 
     // Default data folder. Can be overridden at launch with --data-path <dir>.
-    public static string DataPath { get; private set; } = Path.Combine(
+    public static string DataPath { get; internal set; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "NtfyDesktop");
 
@@ -40,7 +40,7 @@ public partial class App : Application
         return hash.ToString("X8");
     }
 
-    private static string SingleInstanceMutexName() => $"NtfyDesktop_{DataPathHash()}_SingleInstance";
+    internal static string SingleInstanceMutexName() => $"NtfyDesktop_{DataPathHash()}_SingleInstance";
     private static string ActivationPipeName()      => $"NtfyDesktop_{DataPathHash()}_Activation";
 
     private IHost? _host;
@@ -55,21 +55,26 @@ public partial class App : Application
         ((App)Current)._host?.Services
             ?? throw new InvalidOperationException("Host not started yet.");
 
+    /// <summary>--data-path &lt;dir&gt; or --data-path=&lt;dir&gt;: override the default data folder.</summary>
+    internal static void ApplyDataPathArgument(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--data-path" && i + 1 < args.Length)
+            { DataPath = Path.GetFullPath(args[i + 1]); break; }
+
+            if (!args[i].StartsWith("--data-path=", StringComparison.Ordinal)) continue;
+
+            DataPath = Path.GetFullPath(args[i]["--data-path=".Length..]); break;
+        }
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        // --data-path <dir> or --data-path=<dir>: override the default data folder.
         // Must be set before anything else so AppSettings + HistoryRepository pick it up.
-        for (var i = 0; i < e.Args.Length; i++)
-        {
-            if (e.Args[i] == "--data-path" && i + 1 < e.Args.Length)
-            { DataPath = Path.GetFullPath(e.Args[i + 1]); break; }
-
-            if (!e.Args[i].StartsWith("--data-path=", StringComparison.Ordinal)) continue;
-
-            DataPath = Path.GetFullPath(e.Args[i]["--data-path=".Length..]); break;
-        }
+        ApplyDataPathArgument(e.Args);
 
         // Pull any ntfy-desktop:// URL out of the args (toast click activation).
         var activationUrl = ExtractActivationUrl(e.Args);
@@ -130,6 +135,9 @@ public partial class App : Application
         await _host.StartAsync();
 
         ApplicationThemeManager.ApplySystemTheme();
+        ApplyAccent();
+        // Theme switches rebuild the theme resources; put the purple back afterwards.
+        ApplicationThemeManager.Changed += (_, _) => ApplyAccent();
 
         // Pre-warm the feed VM so the SQLite backfill happens before the user
         // opens the window. By the time they click Show, Messages is populated.
@@ -162,6 +170,21 @@ public partial class App : Application
         var url = _pendingActivationUrl;
         _pendingActivationUrl = null;
         DispatchActivation(url);
+    }
+
+    // Fixed shades rather than WPF-UI's derived ones, which would brighten the colour. Dark
+    // theme needs lighter tints for accent text to stay readable.
+    private static void ApplyAccent()
+    {
+        var purple = Palette.Purple;
+        if (ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark)
+            ApplicationAccentColorManager.Apply(purple,
+                System.Windows.Media.Color.FromRgb(0x7C, 0x3A, 0xED),
+                System.Windows.Media.Color.FromRgb(0xA7, 0x8B, 0xFA),
+                System.Windows.Media.Color.FromRgb(0xC4, 0xB5, 0xFD));
+        else
+            ApplicationAccentColorManager.Apply(purple, purple, purple,
+                System.Windows.Media.Color.FromRgb(0x3B, 0x07, 0x64));
     }
 
     private void OnActivationReceived(object? sender, string url) =>
@@ -338,6 +361,11 @@ public partial class App : Application
         else                       gate.PauseAll();
     }
 
+    public void SnoozeAll(DateTimeOffset until) =>
+        _host!.Services.GetRequiredService<NotificationGate>().SnoozeAll(until);
+
+    public void MarkAllRead() => _host!.Services.GetRequiredService<UnreadTracker>().MarkAllRead();
+
     public async void DisconnectAllConnections()
     {
         var conn = _host!.Services.GetRequiredService<ConnectionManager>();
@@ -376,6 +404,28 @@ public partial class App : Application
 
     public void QuitApp() => Shutdown(0);
 
+    private bool _restartRequested;
+
+    /// <summary>Quits and starts again with the same data folder (after a settings import).</summary>
+    public void Restart()
+    {
+        _restartRequested = true;
+        Shutdown(0);
+    }
+
+    // Runs after the last settings save, so the new process never reads a half-written file.
+    private void StartSuccessor()
+    {
+        _mutex?.ReleaseMutex();
+        _mutex?.Dispose();
+        _mutex = null;
+
+        var start = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!);
+        start.ArgumentList.Add("--data-path");
+        start.ArgumentList.Add(DataPath);
+        System.Diagnostics.Process.Start(start);
+    }
+
     protected override async void OnExit(ExitEventArgs e)
     {
         _activationServer?.Dispose();
@@ -388,6 +438,8 @@ public partial class App : Application
             try { _host.Services.GetRequiredService<AppSettings>().Save(); }
             catch { /* best-effort */ }
         }
+
+        if (_restartRequested) StartSuccessor();
 
         if (_host != null)
         {

@@ -13,7 +13,7 @@ public class AppSettings
 {
     private static string _path => Path.Combine(App.DataPath, "settings.json");
 
-    private static readonly JsonSerializerOptions _jsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
         Converters = { new JsonStringEnumConverter() }
@@ -31,7 +31,7 @@ public class AppSettings
             try
             {
                 var json = File.ReadAllText(_path);
-                settings = JsonSerializer.Deserialize<AppSettings>(json, _jsonOptions) ?? new AppSettings();
+                settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
             }
             catch
             {
@@ -50,7 +50,7 @@ public class AppSettings
     public void Save()
     {
         Directory.CreateDirectory(App.DataPath);
-        var json = JsonSerializer.Serialize(this, _jsonOptions);
+        var json = JsonSerializer.Serialize(this, JsonOptions);
         File.WriteAllText(_path, json);
     }
     
@@ -134,6 +134,15 @@ public class AppSettings
         }
 
         return changed;
+    }
+
+    /// <summary>Takes over every value of <paramref name="other"/>. Services hold on to this
+    /// instance, so an import has to update it in place — otherwise the next save would
+    /// write the old configuration back.</summary>
+    public void ReplaceWith(AppSettings other)
+    {
+        foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.CanWrite))
+            property.SetValue(this, property.GetValue(other));
     }
 
     public ServerConfig? GetServer(Guid id) => Servers.FirstOrDefault(s => s.Id == id);
@@ -272,6 +281,9 @@ public class AppSettings
     // "Start with Windows" is stored exclusively in the HKCU\...\Run registry key
     // (see StartupManager); it has no representation in this file.
     public bool IsPaused { get; set; } = false;
+
+    /// <summary>End of a timed global mute; null when not snoozed.</summary>
+    public DateTimeOffset? SnoozedUntil { get; set; }
 
     /// <summary>Master switch for the notification rule engine. When false, the engine
     /// passes every message through unchanged.</summary>

@@ -32,11 +32,11 @@ namespace NtfyDesktop.Features.Shell;
 
 public partial class MainWindow
 {
-    private static readonly Brush _pipConnectedBrush    = Frozen(Color.FromRgb(0x16, 0xA3, 0x4A));
+    private static readonly Brush _pipConnectedBrush    = Frozen(Domain.Palette.Purple);
     private static readonly Brush _pipConnectingBrush   = Frozen(Color.FromRgb(0xEA, 0x58, 0x0C));
     private static readonly Brush _pipDisconnectedBrush = Frozen(Color.FromRgb(0xDC, 0x26, 0x26));
     private static readonly Brush _pausedGlyphBrush     = Frozen(Color.FromRgb(0x9C, 0xA3, 0xAF));
-    private static readonly Brush _badgeBrush           = Frozen(Color.FromRgb(0x00, 0x67, 0xC0));
+    private static readonly Brush _badgeBrush           = Frozen(Domain.Palette.Purple);
 
     private static SolidColorBrush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
@@ -162,7 +162,8 @@ public partial class MainWindow
         RootNavigation.Navigating += OnNavigationViewNavigating;
         RootNavigation.Navigated  += OnNavigationViewNavigated;
 
-        SystemThemeWatcher.Watch(this);
+        // updateAccents: false — keep the app's purple instead of the Windows accent colour.
+        SystemThemeWatcher.Watch(this, WindowBackdropType.Mica, updateAccents: false);
     }
 
     private void OnFirstLoaded(object sender, RoutedEventArgs e)
@@ -663,6 +664,13 @@ public partial class MainWindow
         _unread.SetActiveView(topicId is { } gid ? ActiveView.Topic(gid) : ActiveView.AllTopics);
     }
 
+    private void OnSnoozeClicked(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        SnoozeMenu.AddItems(menu.Items, ((MainWindowViewModel)DataContext).Snooze);
+        menu.IsOpen = true;
+    }
+
     // ===== Add topic action =====
     //
     // AddTopicItem has no TargetPageType and Handled=true on Click, so the
@@ -764,6 +772,17 @@ public partial class MainWindow
             else                           _gate.PauseTopic(topicId);
         };
 
+        var snoozedUntil = _gate.TopicSnoozedUntil(topicId);
+        var snoozeItem = new System.Windows.Controls.MenuItem
+        {
+            Header = snoozedUntil is { } until
+                ? $"Snoozed until {SnoozeOptions.Describe(until, DateTimeOffset.Now)}"
+                : "Snooze",
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Clock24, FontSize = 14 },
+            IsEnabled = !globallyPaused,
+        };
+        SnoozeMenu.AddItems(snoozeItem.Items, until => _gate.SnoozeTopic(topicId, until));
+
         // Force-reconnect. Only meaningful while the topic is enabled (otherwise
         // there's no live socket to reconnect).
         var reconnectItem = new System.Windows.Controls.MenuItem
@@ -795,6 +814,13 @@ public partial class MainWindow
             IsEnabled = _unread.CountFor(topicId) > 0,
         };
         markReadItem.Click += (_, _) => _unread.MarkTopicRead(topicId);
+
+        var publishItem = new System.Windows.Controls.MenuItem
+        {
+            Header = "Publish message…",
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Send24, FontSize = 14 },
+        };
+        publishItem.Click += (_, _) => Publish.PublishDialog.Open(topicId, this);
 
         var editItem = new System.Windows.Controls.MenuItem
         {
@@ -860,9 +886,11 @@ public partial class MainWindow
         removeItem.Click += async (_, _) => await RemoveTopicWithPromptAsync(topic);
 
         menu.Items.Add(pauseItem);
+        menu.Items.Add(snoozeItem);
         menu.Items.Add(reconnectItem);
         menu.Items.Add(enableItem);
         menu.Items.Add(new Separator());
+        menu.Items.Add(publishItem);
         menu.Items.Add(markReadItem);
         menu.Items.Add(editItem);
         menu.Items.Add(draftRulesItem);
@@ -1437,7 +1465,7 @@ public partial class MainWindow
 
         public HighlightAdorner(UIElement adornedElement) : base(adornedElement) => IsHitTestVisible = false;
 
-        private static Brush FrozenFill() { var b = new SolidColorBrush(Color.FromArgb(0x22, 0x00, 0x67, 0xC0)); b.Freeze(); return b; }
+        private static Brush FrozenFill() { var b = new SolidColorBrush(Color.FromArgb(0x22, 0x4C, 0x1D, 0x95)); b.Freeze(); return b; }
         private static Pen CreatePen() { var p = new Pen(_badgeBrush, 1.5); p.Freeze(); return p; }
 
         protected override void OnRender(DrawingContext drawingContext)

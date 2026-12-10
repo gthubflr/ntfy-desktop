@@ -68,6 +68,16 @@
                             <ui:SymbolIcon Symbol="Pause24" Filled="True" />
                         </ui:Button.Icon>
                     </ui:Button>
+                    <ui:Button Margin="8,0,0,0"
+                               Appearance="Secondary"
+                               Content="Snooze"
+                               VerticalAlignment="Center"
+                               Click="OnSnoozeClicked"
+                               Visibility="{Binding ShowPauseButton, Converter={StaticResource BoolToVis}}">
+                        <ui:Button.Icon>
+                            <ui:SymbolIcon Symbol="Clock24" />
+                        </ui:Button.Icon>
+                    </ui:Button>
                 </StackPanel>
             </ui:TitleBar.Header>
         </ui:TitleBar>
@@ -142,7 +152,7 @@
                                VerticalAlignment="Center"
                                Margin="0,0,10,0" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <ui:TextBlock FontTypography="BodyStrong" Text="Notifications are paused" />
+                    <ui:TextBlock FontTypography="BodyStrong" Text="{Binding PauseBannerTitle}" />
                     <ui:TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                   FontTypography="Caption"
                                   Text="Connections remain active and messages are still recorded — only toasts are suppressed." />

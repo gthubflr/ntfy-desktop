@@ -78,6 +78,17 @@
                            Margin="0,0,8,0"
                            Command="{Binding ReconnectCommand}"
                            Visibility="{Binding ShowReconnectButton, Converter={StaticResource BoolToVis}}" />
+                <ui:Button Appearance="Primary"
+                           Content="Publish"
+                           Icon="{ui:SymbolIcon Send24}"
+                           Margin="0,0,8,0"
+                           Click="OnPublishClicked" />
+                <ui:Button Appearance="Secondary"
+                           Content="Mark all read"
+                           Icon="{ui:SymbolIcon Checkmark24}"
+                           Margin="0,0,8,0"
+                           Command="{Binding MarkAllReadCommand}"
+                           Visibility="{Binding IsAllTopics, Converter={StaticResource BoolToVis}}" />
                 <ui:Button Appearance="Secondary"
                            Content="Clear"
                            Icon="{ui:SymbolIcon Delete24}"

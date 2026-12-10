@@ -10,6 +10,9 @@ public sealed partial class TopicEditorViewModel : ObservableObject
     // Preserved across edit so the topic keeps its stable identity.
     public Guid Id { get; private set; } = Guid.NewGuid();
 
+    // Not editable here, but must survive an edit (ToTopic builds a fresh instance).
+    private DateTimeOffset? _snoozedUntil;
+
     public IReadOnlyList<ServerConfig> AvailableServers { get; private set; } = Array.Empty<ServerConfig>();
 
     /// <summary>Existing group names, offered as suggestions in the editable group box.</summary>
@@ -55,6 +58,7 @@ public sealed partial class TopicEditorViewModel : ObservableObject
             GroupName = source.GroupName ?? string.Empty,
             Enabled = source.Enabled,
             IsPaused = source.IsPaused,
+            _snoozedUntil = source.SnoozedUntil,
             HasMinPriority = source.MinPriority is not null,
             MinPriority = source.MinPriority ?? Priority.Min,
             OverrideActiveHours = source.ActiveHoursEnabled is not null,
@@ -73,6 +77,7 @@ public sealed partial class TopicEditorViewModel : ObservableObject
         GroupName = string.IsNullOrWhiteSpace(GroupName) ? null : GroupName.Trim(),
         Enabled = Enabled,
         IsPaused = IsPaused,
+        SnoozedUntil = _snoozedUntil,
         MinPriority = HasMinPriority ? MinPriority : null,
         ActiveHoursEnabled = OverrideActiveHours ? ActiveHoursEnabled : null,
         ActiveHoursStart = ActiveHoursStart,

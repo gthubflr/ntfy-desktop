@@ -30,6 +30,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(ShowPauseButton))]
     private bool _isGloballyPaused;
 
+    [ObservableProperty]
+    private string _pauseBannerTitle = "";
+
     public string PauseButtonLabel => IsGloballyPaused ? "Resume notifications" : "Pause notifications";
 
     // When paused, the banner takes over as the resume entry point — the
@@ -108,6 +111,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else                        _gate.PauseAll();
     }
 
+    public void Snooze(DateTimeOffset until) => _gate.SnoozeAll(until);
+
     // Download the pending update and restart into it. The process exits inside
     // DownloadAndApplyAsync on success; on failure we drop the busy state so the
     // user can retry (and the next daily check will surface it again anyway).
@@ -142,5 +147,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _                             => "—",
         };
         IsGloballyPaused = _gate.IsGloballyPaused;
+        PauseBannerTitle = _gate.GlobalSnoozedUntil is { } until
+            ? $"Notifications are snoozed until {SnoozeOptions.Describe(until, DateTimeOffset.Now)}"
+            : "Notifications are paused";
     }
 }

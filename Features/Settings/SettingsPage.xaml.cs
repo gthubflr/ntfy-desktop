@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using NtfyDesktop.Features.Rules.Ai;
 using NtfyDesktop.Features.Settings.Dialogs;
+using NtfyDesktop.Features.Settings.Transfer;
 using NtfyDesktop.Features.Updates;
 using Button = Wpf.Ui.Controls.Button;
 using MessageBox = System.Windows.MessageBox;
@@ -64,6 +65,68 @@ public partial class SettingsPage : Page
     }
 
     private void OnDiscardClicked(object sender, RoutedEventArgs e) => _vm.Load();
+
+    // ===== Settings export / import =====
+
+    private const string ExportFilter = "ntfy Desktop settings (*.json)|*.json|All files (*.*)|*.*";
+
+    private void OnExportClicked(object sender, RoutedEventArgs e)
+    {
+        if (!RequireSavedForm()) return;
+
+        var file = new Microsoft.Win32.SaveFileDialog { FileName = "ntfy-desktop-settings.json", Filter = ExportFilter };
+        if (file.ShowDialog() != true) return;
+        var password = new PasswordDialog(confirm: true) { Owner = Window.GetWindow(this) };
+        if (password.ShowDialog() != true) return;
+
+        try
+        {
+            App.Services.GetRequiredService<AppSettings>().Save();
+            System.IO.File.WriteAllText(file.FileName, SettingsTransfer.Export(App.DataPath, password.Password));
+            MessageBox.Show($"Settings exported to {file.FileName}", App.NAME);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Export failed: " + ex.Message, App.NAME, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnImportClicked(object sender, RoutedEventArgs e)
+    {
+        if (!RequireSavedForm()) return;
+
+        var file = new Microsoft.Win32.OpenFileDialog { Filter = ExportFilter };
+        if (file.ShowDialog() != true) return;
+        var password = new PasswordDialog(confirm: false) { Owner = Window.GetWindow(this) };
+        if (password.ShowDialog() != true) return;
+
+        try
+        {
+            var plan = SettingsTransfer.Prepare(App.DataPath, System.IO.File.ReadAllText(file.FileName), password.Password);
+
+            var answer = MessageBox.Show(
+                $"Replace the current settings with {plan.Settings.Servers.Count} server(s), " +
+                $"{plan.Settings.Topics.Count} topic(s) and {plan.RulePacks.Count} rule pack(s)?\n\n" +
+                "The app restarts afterwards.",
+                App.NAME, MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.OK) return;
+
+            SettingsTransfer.Apply(App.DataPath, plan);
+            App.Services.GetRequiredService<AppSettings>().ReplaceWith(plan.Settings);
+            ((App)Application.Current).Restart();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Import failed: " + ex.Message, App.NAME, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private bool RequireSavedForm()
+    {
+        if (!_vm.IsDirty) return true;
+        MessageBox.Show("Save or discard your changes on this page first.", App.NAME);
+        return false;
+    }
 
     // ===== Update channel (immediate action via confirm dialog) =====
 

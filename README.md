@@ -145,15 +145,15 @@ Planned, in rough order. Open an issue if you'd like to discuss priorities or pr
 - [x] Phase 2 — in-app rule-pack management UI: browse, create, edit, enable/disable, and delete rules and packs without hand-editing JSON, plus preview a pack against your message history and apply it retroactively
 
 **0.8 — Sending, reliability & notification control**
-- [ ] Publish messages — a compose window to send a notification to a topic (title, body, priority, tags, `click` URL, action buttons), making the app a full two-way ntfy client rather than receive-only
+- [x] Publish messages — a compose window to send a notification to a topic (title, body, priority, tags, `click` URL, action buttons), making the app a full two-way ntfy client rather than receive-only
 - [ ] Multiplex topics per server onto a single WebSocket (like the official web client; fewer sockets, avoids per-visitor connection/subscription limits)
 - [ ] Per-topic notification sound and icon — choose from a built-in library of sounds and icons, or supply your own file, so a topic can be identified by ear (and at a glance)
-- [ ] Timed snooze/mute — silence a topic (or everything) for 1h / 8h / until tomorrow, auto-expiring rather than a manual toggle
+- [x] Timed snooze/mute — silence a topic (or everything) for 1h / 8h / until tomorrow, auto-expiring rather than a manual toggle
 
 **0.9 — Quality-of-life & polish**
 - [ ] Mark all as read — clear unread state in bulk, per topic and across all topics
 - [x] Selectable message text in the feed (select and copy a message body)
-- [ ] Settings import/export
+- [x] Settings import/export
 - [ ] Update-experience polish — a manual "check for updates" in the main-window title bar, immediate feedback when checking from the tray, a more frequent background check, and a refined download-progress design
 - [x] Unread/read state with per-topic and All-topics badges in the rail *(shipped early)*
 
@@ -171,6 +171,18 @@ dotnet build NtfyDesktop.csproj
 ```
 
 Or open `NtfyDesktop.csproj` directly in Visual Studio 2022 / JetBrains Rider.
+
+### Export / import settings from the command line
+
+The file contains tokens and passwords and is encrypted with the password you supply, either via `--password-file <file>` (first line) or the `NTFY_DESKTOP_PASSWORD` variable.
+
+```powershell
+$env:NTFY_DESKTOP_PASSWORD = Read-Host "Password"
+Start-Process -Wait NtfyDesktop.exe -ArgumentList '--export-settings','settings.json'
+Start-Process -Wait NtfyDesktop.exe -ArgumentList '--import-settings','settings.json'   # quit the app first
+```
+
+Add `--data-path <dir>` for a non-default profile. Exit codes: 0 ok, 1 failed, 2 usage, 3 app is running.
 
 To publish a self-contained single-file executable:
 

@@ -9,6 +9,7 @@ public static class NotificationsFeature
         public void AddNotifications()
         {
             services.AddSingleton<NotificationGate>();
+            services.AddHostedService<SnoozeExpiryService>();
 
             services.AddSingleton<ToastNotifier>(_ =>
             {

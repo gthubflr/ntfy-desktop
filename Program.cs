@@ -1,3 +1,4 @@
+using NtfyDesktop.Features.Settings.Transfer;
 using Velopack;
 
 namespace NtfyDesktop;
@@ -8,7 +9,7 @@ namespace NtfyDesktop;
 public static class Program
 {
     [STAThread]
-    public static void Main()
+    public static int Main(string[] args)
     {
         // Must be the very first thing the process does: when Windows launches us to
         // run an install / update / uninstall hook, VelopackApp handles it and exits
@@ -17,6 +18,14 @@ public static class Program
         // immediately and we start WPF as usual.
         VelopackApp.Build().Run();
 
+        // Headless settings export/import: no window, no tray, no connections.
+        if (TransferCli.IsRequested(args))
+        {
+            TransferCli.AttachToParentConsole();
+            App.ApplyDataPathArgument(args);
+            return TransferCli.Run(args, Console.Out, Console.Error);
+        }
+
         // Register the SQLCipher native provider for Microsoft.Data.Sqlite.Core before any
         // SqliteConnection is opened (HistoryRepository opens its first during host startup).
         // Idempotent; explicit so we never depend on bundle auto-init being present.
@@ -24,6 +33,6 @@ public static class Program
 
         var app = new App();
         app.InitializeComponent();
-        app.Run();
+        return app.Run();
     }
 }

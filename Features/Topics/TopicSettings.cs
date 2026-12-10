@@ -24,6 +24,9 @@ public class TopicSettings
     public bool Enabled { get; set; } = true;
     public bool IsPaused { get; set; }
 
+    /// <summary>End of a timed mute for this topic; null when not snoozed.</summary>
+    public DateTimeOffset? SnoozedUntil { get; set; }
+
     public Priority? MinPriority { get; set; }
 
     // null = inherit global; true/false = override global
@@ -44,6 +47,7 @@ public class TopicSettings
         GroupName = GroupName,
         Enabled = Enabled,
         IsPaused = IsPaused,
+        SnoozedUntil = SnoozedUntil,
         MinPriority = MinPriority,
         ActiveHoursEnabled = ActiveHoursEnabled,
         ActiveHoursStart = ActiveHoursStart,

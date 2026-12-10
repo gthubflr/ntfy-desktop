@@ -15,6 +15,8 @@ using NtfyDesktop.Features.Settings.Events;
 using NtfyDesktop.Features.Topics;
 using NtfyDesktop.Features.Topics.Events;
 
+using NtfyDesktop.Features.Unread;
+
 namespace NtfyDesktop.Features.Feed;
 
 // Backs the message feed for both All-topics and per-topic views.
@@ -29,10 +31,16 @@ public sealed partial class FeedViewModel : ObservableObject
     private readonly AppSettings _settings;
     private readonly AttachmentImageService _images;
     private readonly MessageActionInvoker _actions;
+    private readonly UnreadTracker _unread;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Title))]
+    [NotifyPropertyChangedFor(nameof(IsAllTopics))]
     private Guid? _currentTopicId;
+
+    // "Mark all read" lives on the combined view only: opening a single topic's feed
+    // already marks that topic read.
+    public bool IsAllTopics => CurrentTopicId is null;
 
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private Priority _minPriority = Priority.Min;
@@ -59,7 +67,7 @@ public sealed partial class FeedViewModel : ObservableObject
 
     public FeedViewModel(HistoryRepository history, ConnectionManager connections,
         NotificationGate gate, AppSettings settings, AttachmentImageService images,
-        MessageActionInvoker actions, EventBus bus)
+        MessageActionInvoker actions, UnreadTracker unread, EventBus bus)
     {
         _history = history;
         _connections = connections;
@@ -67,6 +75,7 @@ public sealed partial class FeedViewModel : ObservableObject
         _settings = settings;
         _images = images;
         _actions = actions;
+        _unread = unread;
 
         // All handlers run on the UI thread (the bus marshals), so they touch Messages
         // and observable state directly — no Dispatcher.Invoke here.
@@ -252,6 +261,9 @@ public sealed partial class FeedViewModel : ObservableObject
         (m.Body?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
         (m.Tags?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
         m.Topic.Contains(q, StringComparison.OrdinalIgnoreCase);
+
+    [RelayCommand]
+    private void MarkAllRead() => _unread.MarkAllRead();
 
     [RelayCommand]
     private void Clear()

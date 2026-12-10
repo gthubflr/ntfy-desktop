@@ -63,7 +63,7 @@ public partial class RulePreviewWindow
             else if (r.Tags.Count > 0)
             {
                 effect = "Tagged: " + string.Join(", ", r.Tags);
-                brush = Resolve("SystemFillColorSuccessBrush", Brushes.SeaGreen);
+                brush = Resolve("AccentTextFillColorPrimaryBrush", Brushes.Indigo);
             }
 
             if (effect is null) continue; // unaffected

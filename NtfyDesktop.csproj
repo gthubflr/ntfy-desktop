@@ -82,6 +82,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="NtfyDesktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Domain\Emojis\emoji.json" />
   </ItemGroup>
 

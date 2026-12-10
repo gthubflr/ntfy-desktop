@@ -376,7 +376,7 @@
                               Foreground="{DynamicResource SystemFillColorCriticalBrush}"
                               Text="{Binding ErrorText}" />
                 <ui:TextBlock TextWrapping="Wrap"
-                              Foreground="{DynamicResource SystemFillColorSuccessBrush}"
+                              Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
                               Text="{Binding StatusText}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
