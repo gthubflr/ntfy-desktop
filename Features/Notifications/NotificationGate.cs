@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using NtfyDesktop.Core.Messaging;
 using NtfyDesktop.Features.Notifications.Events;
 using NtfyDesktop.Features.Settings;
@@ -73,7 +75,14 @@ public sealed class NotificationGate(AppSettings settings, TimeProvider? clock =
 
         if (!globalExpired && expiredTopics.Count == 0) return;
 
-        settings.Save();
+        // A locked settings.json must not keep the UI showing a snooze that has ended;
+        // the next save persists the cleared values.
+        try { settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Debug.WriteLine($"[Snooze] could not save: {ex.Message}");
+        }
+
         foreach (var topic in expiredTopics)
             _ = new TopicNotificationsStatusChanged(topic.Id, topic.IsPaused).PublishAsync();
         if (globalExpired)

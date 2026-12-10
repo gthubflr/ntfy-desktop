@@ -163,6 +163,30 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Equal(TransferCli.Usage,
             TransferCli.Run(["--export-settings"], TextWriter.Null, TextWriter.Null));
 
+    [Fact]
+    public void Export_refuses_to_overwrite_the_live_settings_file()
+    {
+        var live = Path.Combine(_source, "settings.json");
+        var before = File.ReadAllText(live);
+
+        Assert.Throws<TransferException>(() => SettingsTransfer.ExportToFile(_source, live.ToUpperInvariant(), Password));
+        Assert.Equal(before, File.ReadAllText(live));
+    }
+
+    [Fact]
+    public void A_failed_import_puts_everything_back()
+    {
+        var file = SettingsTransfer.Export(_source, Password);
+        Directory.CreateDirectory(Path.Combine(_target, "rules"));
+        var pack = Path.Combine(_target, "rules", "noise.json");
+        File.WriteAllText(pack, "old pack");
+        var plan = SettingsTransfer.Prepare(_target, file, Password);
+        Directory.CreateDirectory(Path.Combine(_target, "settings.json")); // makes the last write fail
+
+        Assert.ThrowsAny<Exception>(() => SettingsTransfer.Apply(_target, plan));
+        Assert.Equal("old pack", File.ReadAllText(pack));
+    }
+
     // Builds a correctly encrypted file with arbitrary content, as a hostile author could.
     private static string Forge(TransferPayload payload)
     {

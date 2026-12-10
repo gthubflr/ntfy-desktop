@@ -178,8 +178,8 @@ The file contains tokens and passwords and is encrypted with the password you su
 
 ```powershell
 $env:NTFY_DESKTOP_PASSWORD = Read-Host "Password"
-Start-Process -Wait NtfyDesktop.exe -ArgumentList '--export-settings','settings.json'
-Start-Process -Wait NtfyDesktop.exe -ArgumentList '--import-settings','settings.json'   # quit the app first
+Start-Process -Wait NtfyDesktop.exe -ArgumentList '--export-settings','my-ntfy-backup.json'
+Start-Process -Wait NtfyDesktop.exe -ArgumentList '--import-settings','my-ntfy-backup.json'   # quit the app first
 ```
 
 Add `--data-path <dir>` for a non-default profile. Exit codes: 0 ok, 1 failed, 2 usage, 3 app is running.

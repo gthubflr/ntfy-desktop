@@ -82,7 +82,7 @@ public partial class SettingsPage : Page
         try
         {
             App.Services.GetRequiredService<AppSettings>().Save();
-            System.IO.File.WriteAllText(file.FileName, SettingsTransfer.Export(App.DataPath, password.Password));
+            SettingsTransfer.ExportToFile(App.DataPath, file.FileName, password.Password);
             MessageBox.Show($"Settings exported to {file.FileName}", App.NAME);
         }
         catch (Exception ex)
@@ -123,7 +123,9 @@ public partial class SettingsPage : Page
 
     private bool RequireSavedForm()
     {
-        if (!_vm.IsDirty) return true;
+        // The AI key isn't part of the dirty tracking, so compare it separately.
+        var keyUnsaved = _vm.AiApiKey != App.Services.GetRequiredService<AppSettings>().GetAiApiKey();
+        if (!_vm.IsDirty && !keyUnsaved) return true;
         MessageBox.Show("Save or discard your changes on this page first.", App.NAME);
         return false;
     }

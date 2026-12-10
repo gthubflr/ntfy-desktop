@@ -84,6 +84,15 @@ public static class SettingsTransfer
         return Encrypt(plain, password);
     }
 
+    public static void ExportToFile(string dataPath, string file, string password)
+    {
+        var live = Path.GetFullPath(Path.Combine(dataPath, "settings.json"));
+        if (string.Equals(Path.GetFullPath(file), live, StringComparison.OrdinalIgnoreCase))
+            throw new TransferException("That is the app's own settings file. Export to a different file.");
+
+        File.WriteAllText(file, Export(dataPath, password));
+    }
+
     /// <summary>Decrypts and validates an export without touching anything on disk.</summary>
     public static ImportPlan Prepare(string dataPath, string fileContent, string password)
     {
@@ -117,18 +126,39 @@ public static class SettingsTransfer
         return new ImportPlan(settings, payload.RulePacks);
     }
 
-    /// <summary>Writes a prepared import, keeping a ".before-import" copy of every file replaced.</summary>
+    /// <summary>Writes a prepared import, keeping a ".before-import" copy of every file
+    /// replaced. All or nothing: a failed write puts the earlier files back.</summary>
     public static void Apply(string dataPath, ImportPlan plan)
     {
-        Directory.CreateDirectory(dataPath);
-        WriteWithBackup(Path.Combine(dataPath, "settings.json"),
-            JsonSerializer.Serialize(plan.Settings, AppSettings.JsonOptions));
-
-        if (plan.RulePacks.Count == 0) return;
         var rules = Path.Combine(dataPath, "rules");
-        Directory.CreateDirectory(rules);
-        foreach (var pack in plan.RulePacks)
-            WriteWithBackup(Path.Combine(rules, pack.Name), pack.Content);
+        var files = plan.RulePacks
+            .Select(p => (Path: Path.Combine(rules, p.Name), p.Content))
+            .Append((Path: Path.Combine(dataPath, "settings.json"),
+                Content: JsonSerializer.Serialize(plan.Settings, AppSettings.JsonOptions)))
+            .ToList();
+
+        Directory.CreateDirectory(dataPath);
+        if (plan.RulePacks.Count > 0) Directory.CreateDirectory(rules);
+
+        var written = new List<(string Path, bool Existed)>();
+        try
+        {
+            foreach (var (path, content) in files)
+            {
+                var existed = File.Exists(path);
+                WriteWithBackup(path, content);
+                written.Add((path, existed));
+            }
+        }
+        catch
+        {
+            foreach (var (path, existed) in written)
+            {
+                if (existed) File.Copy(path + ".before-import", path, overwrite: true);
+                else File.Delete(path);
+            }
+            throw;
+        }
     }
 
     private static void WriteWithBackup(string path, string content)

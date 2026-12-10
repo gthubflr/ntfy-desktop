@@ -90,7 +90,27 @@ public sealed partial class PublishViewModel : ObservableObject
         OnPropertyChanged(nameof(CanAddAction));
     }
 
-    [RelayCommand]
+    // Set after a successful send until something is edited, so a second click can't
+    // publish an empty copy.
+    private bool _alreadySent;
+
+    private bool CanSend() => !_alreadySent;
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is not (nameof(Status) or nameof(IsError) or nameof(HasStatus)))
+            SetSent(false);
+    }
+
+    private void SetSent(bool sent)
+    {
+        if (_alreadySent == sent) return;
+        _alreadySent = sent;
+        SendCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSend))]
     private async Task Send()
     {
         if (Target is null || Server is not { } server)
@@ -110,9 +130,9 @@ public sealed partial class PublishViewModel : ObservableObject
             return;
         }
 
-        // Clear the text so a second click can't send the same message twice.
         Title = string.Empty;
         Message = string.Empty;
+        SetSent(true);
         Report($"Sent to {Target.Topic.EffectiveDisplayName}.", isError: false);
     }
 

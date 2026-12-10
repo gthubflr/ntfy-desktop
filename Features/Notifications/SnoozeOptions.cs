@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace NtfyDesktop.Features.Notifications;
 
 public enum SnoozeDuration { OneHour, EightHours, UntilTomorrow }
@@ -31,13 +33,13 @@ public static class SnoozeOptions
         return new DateTimeOffset(target, TimeZoneInfo.Local.GetUtcOffset(target));
     }
 
-    /// <summary>"18:30" today, otherwise "tomorrow 08:00" or a short date plus time.</summary>
+    /// <summary>"18:30" today, otherwise "Fri 08:00". No "tomorrow": the text is not rebuilt
+    /// at midnight.</summary>
     public static string Describe(DateTimeOffset until, DateTimeOffset now)
     {
         var target = until.ToLocalTime().DateTime;
-        var today = now.ToLocalTime().Date;
-        if (target.Date == today) return target.ToString("HH:mm");
-        if (target.Date == today.AddDays(1)) return $"tomorrow {target:HH:mm}";
-        return target.ToString("g");
+        return target.Date == now.ToLocalTime().Date
+            ? target.ToString("HH:mm")
+            : target.ToString("ddd HH:mm", CultureInfo.InvariantCulture);
     }
 }

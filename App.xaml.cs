@@ -186,6 +186,22 @@ public partial class App : Application
         else
             ApplicationAccentColorManager.Apply(purple, purple, purple,
                 System.Windows.Media.Color.FromRgb(0x3B, 0x07, 0x64));
+
+        // WPF-UI picks black text for accent fills in the dark theme, unreadable on dark purple.
+        var white = System.Windows.Media.Colors.White;
+        var brush = new System.Windows.Media.SolidColorBrush(white);
+        brush.Freeze();
+        foreach (var name in new[] { "TextOnAccentFillColorPrimary", "TextOnAccentFillColorSecondary" })
+        {
+            Current.Resources[name] = white;
+            Current.Resources[name + "Brush"] = brush;
+        }
+        foreach (var name in new[]
+                 {
+                     "AccentButtonForeground", "AccentButtonForegroundPointerOver",
+                     "AccentButtonForegroundPressed", "ToggleSwitchKnobFillOn",
+                 })
+            Current.Resources[name] = brush;
     }
 
     private void OnActivationReceived(object? sender, string url) =>

@@ -64,6 +64,17 @@ public sealed class SnoozeTests : IDisposable
     }
 
     [Fact]
+    public void Expiry_still_clears_the_snooze_when_saving_fails()
+    {
+        Directory.CreateDirectory(Path.Combine(_env.DataPath, "settings.json")); // blocks the save
+        _settings.SnoozedUntil = _clock.Now.AddHours(-1);
+
+        _gate.ExpireSnoozes();
+
+        Assert.Null(_settings.SnoozedUntil);
+    }
+
+    [Fact]
     public void Expiry_keeps_a_manual_pause()
     {
         _gate.PauseAll();

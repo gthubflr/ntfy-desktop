@@ -48,7 +48,7 @@ public static class TransferCli
 
             if (export is not null)
             {
-                File.WriteAllText(export, SettingsTransfer.Export(App.DataPath, password));
+                SettingsTransfer.ExportToFile(App.DataPath, export, password);
                 output.WriteLine($"Settings exported to {Path.GetFullPath(export)}");
                 return Ok;
             }
