@@ -484,3 +484,6 @@ FodyWeavers.xsd
 # The "publish/" rule above also matches these source folders on case-insensitive file systems.
 !Features/Publish/
 !NtfyDesktop.Tests/Publish/
+
+# Local default notification sound: third-party audio, built into the exe but never published.
+assets/sounds/

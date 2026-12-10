@@ -282,6 +282,12 @@ public class AppSettings
     // (see StartupManager); it has no representation in this file.
     public bool IsPaused { get; set; } = false;
 
+    /// <summary>App-wide sound for normal-priority notifications.</summary>
+    public Notifications.NotificationSoundMode SoundMode { get; set; }
+
+    /// <summary>File name inside the data folder's "sounds" folder, for the custom mode.</summary>
+    public string CustomSoundFile { get; set; } = string.Empty;
+
     /// <summary>End of a timed global mute; null when not snoozed.</summary>
     public DateTimeOffset? SnoozedUntil { get; set; }
 

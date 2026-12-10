@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using NtfyDesktop.Features.Notifications;
 
 namespace NtfyDesktop.Features.Settings.Transfer;
 
@@ -11,16 +12,18 @@ public sealed class TransferException(string message) : Exception(message);
 
 public sealed record ServerSecret(Guid ServerId, string AccessToken, string Password);
 public sealed record PackFile(string Name, string Content);
+public sealed record SoundFile(string Name, byte[] Data);
 
 /// <summary>The decrypted content of an export file.</summary>
 public sealed record TransferPayload(
     AppSettings Settings,
     List<ServerSecret> Secrets,
     string AiApiKey,
-    List<PackFile> RulePacks);
+    List<PackFile> RulePacks,
+    SoundFile? Sound = null);
 
 /// <summary>A validated, ready-to-write import.</summary>
-public sealed record ImportPlan(AppSettings Settings, IReadOnlyList<PackFile> RulePacks);
+public sealed record ImportPlan(AppSettings Settings, IReadOnlyList<PackFile> RulePacks, SoundFile? Sound);
 
 /// <summary>
 /// Moves the configuration between machines. Credentials are DPAPI-bound to one Windows
@@ -80,7 +83,8 @@ public static class SettingsTransfer
             : [];
 
         var plain = JsonSerializer.SerializeToUtf8Bytes(
-            new TransferPayload(settings, secrets, aiKey, packs), AppSettings.JsonOptions);
+            new TransferPayload(settings, secrets, aiKey, packs, ReadSound(dataPath, settings)),
+            AppSettings.JsonOptions);
         return Encrypt(plain, password);
     }
 
@@ -108,6 +112,11 @@ public static class SettingsTransfer
             if (!IsPlainJsonFileName(pack?.Name) || pack!.Content is null)
                 throw new TransferException($"The export contains an invalid rule pack name: {pack?.Name}");
 
+        if (payload.Sound is { } sound
+            && (!NotificationSound.IsCustomFileName(sound.Name) || sound.Data is null
+                || sound.Data.Length > NotificationSound.MaxCustomBytes))
+            throw new TransferException("The export contains an invalid sound file.");
+
         foreach (var server in settings.Servers)
         {
             var secret = payload.Secrets.FirstOrDefault(s => s.ServerId == server.Id);
@@ -123,7 +132,7 @@ public static class SettingsTransfer
         settings.Window = current?.Window ?? new WindowPlacement();
         settings.Migrate();
 
-        return new ImportPlan(settings, payload.RulePacks);
+        return new ImportPlan(settings, payload.RulePacks, payload.Sound);
     }
 
     /// <summary>Writes a prepared import, keeping a ".before-import" copy of every file
@@ -131,11 +140,17 @@ public static class SettingsTransfer
     public static void Apply(string dataPath, ImportPlan plan)
     {
         var rules = Path.Combine(dataPath, "rules");
+        var sounds = Path.Combine(dataPath, "sounds");
         var files = plan.RulePacks
-            .Select(p => (Path: Path.Combine(rules, p.Name), p.Content))
-            .Append((Path: Path.Combine(dataPath, "settings.json"),
-                Content: JsonSerializer.Serialize(plan.Settings, AppSettings.JsonOptions)))
+            .Select(p => (Path: Path.Combine(rules, p.Name), Content: Encoding.UTF8.GetBytes(p.Content)))
             .ToList();
+        if (plan.Sound is { } sound)
+        {
+            Directory.CreateDirectory(sounds);
+            files.Add((Path.Combine(sounds, sound.Name), sound.Data));
+        }
+        files.Add((Path.Combine(dataPath, "settings.json"),
+            JsonSerializer.SerializeToUtf8Bytes(plan.Settings, AppSettings.JsonOptions)));
 
         Directory.CreateDirectory(dataPath);
         if (plan.RulePacks.Count > 0) Directory.CreateDirectory(rules);
@@ -161,12 +176,21 @@ public static class SettingsTransfer
         }
     }
 
-    private static void WriteWithBackup(string path, string content)
+    private static void WriteWithBackup(string path, byte[] content)
     {
         if (File.Exists(path)) File.Copy(path, path + ".before-import", overwrite: true);
         var temp = path + ".importing";
-        File.WriteAllText(temp, content);
+        File.WriteAllBytes(temp, content);
         File.Move(temp, path, overwrite: true);
+    }
+
+    private static SoundFile? ReadSound(string dataPath, AppSettings settings)
+    {
+        if (!NotificationSound.IsCustomFileName(settings.CustomSoundFile)) return null;
+        var path = Path.Combine(dataPath, "sounds", settings.CustomSoundFile);
+        return File.Exists(path)
+            ? new SoundFile(settings.CustomSoundFile, File.ReadAllBytes(path))
+            : null;
     }
 
     // Strict on purpose: AppSettings.Load falls back to defaults on a damaged file, which

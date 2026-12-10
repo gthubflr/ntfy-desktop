@@ -492,6 +492,39 @@
                     </Grid>
                 </Border>
 
+                <!-- ======================= SOUND ======================= -->
+                <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Sound" />
+
+                <Border Style="{StaticResource SettingRow}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,24,0">
+                            <ui:TextBlock Style="{StaticResource RowTitle}" Text="Notification sound" />
+                            <ui:TextBlock Style="{StaticResource RowDescription}" Text="Used for all topics, for priority Default and below. High and Urgent keep their own warning sounds. Applies immediately." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="SoundBox" Width="170" SelectionChanged="OnSoundModeChanged">
+                                <ComboBoxItem Content="Default (pop)" />
+                                <ComboBoxItem Content="Windows sound" />
+                                <ComboBoxItem Content="Own file" />
+                                <ComboBoxItem Content="Silent" />
+                            </ComboBox>
+                            <ui:Button Appearance="Secondary"
+                                       Margin="8,0,0,0"
+                                       Content="Choose file…"
+                                       Click="OnChooseSoundClicked" />
+                            <ui:Button Appearance="Secondary"
+                                       Margin="8,0,0,0"
+                                       Icon="{ui:SymbolIcon Play24}"
+                                       ToolTip="Play the selected sound"
+                                       Click="OnPlaySoundClicked" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
                 <!-- ======================= ACTIVE HOURS ======================= -->
                 <ui:TextBlock Style="{StaticResource SectionTitle}" Text="Active hours" />
 

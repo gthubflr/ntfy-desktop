@@ -11,9 +11,11 @@ public static class NotificationsFeature
             services.AddSingleton<NotificationGate>();
             services.AddHostedService<SnoozeExpiryService>();
 
-            services.AddSingleton<ToastNotifier>(_ =>
+            services.AddSingleton<NotificationSound>();
+
+            services.AddSingleton<ToastNotifier>(provider =>
             {
-                var notifier = new ToastNotifier();
+                var notifier = new ToastNotifier(provider.GetRequiredService<NotificationSound>());
                 notifier.Register();
                 return notifier;
             });

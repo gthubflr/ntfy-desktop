@@ -60,6 +60,8 @@ NtfyDesktop/
 
 - Timed snooze: `SnoozeAll(until)` / `SnoozeTopic(id, until)` set `SnoozedUntil` (mutually exclusive with `IsPaused`). The gate compares against the clock, so delivery is right without any timer; `SnoozeExpiryService` polls every 15 s only to clear expired values and refresh the UI.
 
+- Sound: one app-wide choice (`NotificationSound`) for priority Default and below. Windows ignores custom audio in unpackaged-app toasts, so the toast is muted and the app plays the file. The built-in default is the optional, untracked `assets/sounds/facebook_ringtone_pop.m4a`.
+
 `ShowToastNotification` handles `NtfyMessageReceived` and gates delivery through `NotificationGate`. If the gate says suppressed, the message is still written to history — only the toast is dropped.
 
 ### Connection ↔ Notification separation

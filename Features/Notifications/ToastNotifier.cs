@@ -7,7 +7,7 @@ using NtfyDesktop.Features.Shell;
 
 namespace NtfyDesktop.Features.Notifications;
 
-public class ToastNotifier
+public class ToastNotifier(NotificationSound sound)
 {
     private const string APP_ID = "NtfyDesktop";
     private Windows.UI.Notifications.ToastNotifier? _notifier;
@@ -56,8 +56,11 @@ public class ToastNotifier
             if (message.IsMarkdown)
                 body = Feed.Markdown.MarkdownRenderer.ToPlainText(body);
 
+            // High and Urgent keep their own sounds; everything else gets the chosen one.
+            var choice = message.Priority <= Priority.Default ? sound.Resolve() : SoundChoice.Windows;
+
             var xml = BuildToastXml(title, body, message.Topic, message.Priority, message.Click, topicId,
-                message.Id, message.Actions);
+                message.Id, message.Actions, choice.MuteToast);
             var toast = new ToastNotification(xml)
             {
                 // Group toasts by topic; tag by message id so duplicates replace rather than stack
@@ -65,9 +68,18 @@ public class ToastNotifier
                 Tag = TruncateTag(message.Id),
             };
 
-            _notifier.Show(toast);
+            ShowWithSound(toast, choice);
         }
         catch { /* toast delivery failure is non-fatal */ }
+    }
+
+    private void ShowWithSound(ToastNotification toast, SoundChoice choice)
+    {
+        _notifier!.Show(toast);
+
+        // Setting reflects the user turning this app's (or all) notifications off.
+        if (choice.File is { } file && _notifier.Setting == NotificationSetting.Enabled)
+            sound.PlayForNotification(file);
     }
 
     /// <summary>
@@ -84,6 +96,7 @@ public class ToastNotifier
             var (title, body) = FormatSummary(total, topics);
             var launchUrl = BuildAppActivationUrl(clickTopicId);
 
+            var choice = sound.Resolve();
             var doc = new XmlDocument();
             doc.LoadXml($"""
                 <toast activationType="protocol" launch="{EscapeXml(launchUrl)}">
@@ -93,6 +106,7 @@ public class ToastNotifier
                       <text>{EscapeXml(body)}</text>
                     </binding>
                   </visual>
+                  {AudioElement(Priority.Default, choice.MuteToast)}
                 </toast>
                 """);
 
@@ -104,7 +118,7 @@ public class ToastNotifier
                 Tag = "backfill-summary",
             };
 
-            _notifier.Show(toast);
+            ShowWithSound(toast, choice);
         }
         catch { /* toast delivery failure is non-fatal */ }
     }
@@ -180,7 +194,7 @@ public class ToastNotifier
     }
 
     private static XmlDocument BuildToastXml(string title, string body, string topic, Priority priority, string? clickUrl, Guid topicId,
-        string messageId, IReadOnlyList<NtfyAction>? actions)
+        string messageId, IReadOnlyList<NtfyAction>? actions, bool mute)
     {
         // Urgent: persistent toast + alarm sound until dismissed
         var scenarioAttr = priority == Priority.Urgent ? @" scenario=""urgent""" : string.Empty;
@@ -195,12 +209,7 @@ public class ToastNotifier
             : BuildAppActivationUrl(topicId);
         var clickAttrs = $@" activationType=""protocol"" launch=""{EscapeXml(launchUrl)}""";
 
-        var audioElement = priority switch
-        {
-            Priority.Urgent => @"<audio src=""ms-winsoundevent:Notification.Looping.Alarm"" loop=""true"" />",
-            Priority.High   => @"<audio src=""ms-winsoundevent:Notification.Looping.Call"" />",
-            _               => string.Empty,
-        };
+        var audioElement = AudioElement(priority, mute);
 
         var attribution = FormatAttribution(topic, priority);
 
@@ -223,6 +232,13 @@ public class ToastNotifier
             """);
         return doc;
     }
+
+    internal static string AudioElement(Priority priority, bool mute) => priority switch
+    {
+        Priority.Urgent => @"<audio src=""ms-winsoundevent:Notification.Looping.Alarm"" loop=""true"" />",
+        Priority.High   => @"<audio src=""ms-winsoundevent:Notification.Looping.Call"" />",
+        _               => mute ? @"<audio silent=""true"" />" : string.Empty,
+    };
 
     // Renders up to three message action buttons (Windows allows 5; ntfy caps at 3).
     // `view` launches its URL directly via protocol activation (browser); `http`/`copy`

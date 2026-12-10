@@ -87,6 +87,10 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Domain\Emojis\emoji.json" />
+    <!-- Optional local default sound (untracked); without it the Windows sound is the default. -->
+    <EmbeddedResource Include="assets\sounds\facebook_ringtone_pop.m4a"
+                      LogicalName="default-sound.m4a"
+                      Condition="Exists('assets\sounds\facebook_ringtone_pop.m4a')" />
   </ItemGroup>
 
   <ItemGroup>

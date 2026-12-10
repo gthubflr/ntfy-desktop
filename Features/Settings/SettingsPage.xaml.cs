@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using NtfyDesktop.Features.Notifications;
 using NtfyDesktop.Features.Rules.Ai;
 using NtfyDesktop.Features.Settings.Dialogs;
 using NtfyDesktop.Features.Settings.Transfer;
@@ -29,6 +30,7 @@ public partial class SettingsPage : Page
             _suspendKeySync = true;
             AiKeyBox.Password = _vm.AiApiKey;
             _suspendKeySync = false;
+            ShowSoundMode();
         };
     }
 
@@ -65,6 +67,50 @@ public partial class SettingsPage : Page
     }
 
     private void OnDiscardClicked(object sender, RoutedEventArgs e) => _vm.Load();
+
+    // ===== Notification sound (immediate-persist, like the server list) =====
+
+    private static AppSettings Settings => App.Services.GetRequiredService<AppSettings>();
+    private static NotificationSound Sound => App.Services.GetRequiredService<NotificationSound>();
+
+    private void ShowSoundMode() => SoundBox.SelectedIndex = (int)Settings.SoundMode;
+
+    private void OnSoundModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var mode = (NotificationSoundMode)SoundBox.SelectedIndex;
+        if (SoundBox.SelectedIndex < 0 || mode == Settings.SoundMode) return;
+
+        // "Own file" without a file yet: ask for one.
+        if (mode == NotificationSoundMode.Custom && Settings.CustomSoundFile.Length == 0)
+        {
+            _ = ChooseSoundFileAsync();
+            return;
+        }
+
+        Settings.SoundMode = mode;
+        Settings.Save();
+    }
+
+    private async void OnChooseSoundClicked(object sender, RoutedEventArgs e) => await ChooseSoundFileAsync();
+
+    private async Task ChooseSoundFileAsync()
+    {
+        var pattern = string.Join(";", NotificationSound.Extensions.Select(x => "*" + x));
+        var file = new Microsoft.Win32.OpenFileDialog { Filter = $"Sound files|{pattern}" };
+        if (file.ShowDialog() == true)
+        {
+            try { await Sound.UseCustomFileAsync(file.FileName); }
+            catch (Exception ex) { MessageBox.Show("This sound can't be used: " + ex.Message, App.NAME); }
+        }
+        ShowSoundMode(); // reflects the stored choice, also after a cancel
+    }
+
+    private void OnPlaySoundClicked(object sender, RoutedEventArgs e)
+    {
+        var choice = Sound.Resolve();
+        if (choice.File is { } file) Sound.Play(file);
+        else if (!choice.MuteToast) System.Media.SystemSounds.Asterisk.Play();
+    }
 
     // ===== Settings export / import =====
 
