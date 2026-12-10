@@ -172,16 +172,17 @@ public partial class App : Application
         DispatchActivation(url);
     }
 
-    // Fixed shades rather than WPF-UI's derived ones, which would brighten the colour. Dark
-    // theme needs lighter tints for accent text to stay readable.
+    // Fixed shades rather than WPF-UI's derived ones, which would brighten the colour. In the
+    // dark theme the second shade fills buttons (kept dark) and the third colours accent
+    // text (kept light so it stays readable).
     private static void ApplyAccent()
     {
         var purple = Palette.Purple;
         if (ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark)
             ApplicationAccentColorManager.Apply(purple,
-                System.Windows.Media.Color.FromRgb(0x7C, 0x3A, 0xED),
-                System.Windows.Media.Color.FromRgb(0xA7, 0x8B, 0xFA),
-                System.Windows.Media.Color.FromRgb(0xC4, 0xB5, 0xFD));
+                purple,
+                System.Windows.Media.Color.FromRgb(0x5B, 0x21, 0xB6),
+                System.Windows.Media.Color.FromRgb(0xA7, 0x8B, 0xFA));
         else
             ApplicationAccentColorManager.Apply(purple, purple, purple,
                 System.Windows.Media.Color.FromRgb(0x3B, 0x07, 0x64));
