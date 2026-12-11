@@ -56,8 +56,7 @@ public class ToastNotifier(NotificationSound sound)
             if (message.IsMarkdown)
                 body = Feed.Markdown.MarkdownRenderer.ToPlainText(body);
 
-            // High and Urgent keep their own sounds; everything else gets the chosen one.
-            var choice = message.Priority <= Priority.Default ? sound.Resolve() : SoundChoice.Windows;
+            var choice = sound.Resolve();
 
             var xml = BuildToastXml(title, body, message.Topic, message.Priority, message.Click, topicId,
                 message.Id, message.Actions, choice.MuteToast);
@@ -196,7 +195,7 @@ public class ToastNotifier(NotificationSound sound)
     private static XmlDocument BuildToastXml(string title, string body, string topic, Priority priority, string? clickUrl, Guid topicId,
         string messageId, IReadOnlyList<NtfyAction>? actions, bool mute)
     {
-        // Urgent: persistent toast + alarm sound until dismissed
+        // Urgent: persistent toast (its sound is decided by AudioElement)
         var scenarioAttr = priority == Priority.Urgent ? @" scenario=""urgent""" : string.Empty;
 
         // Click activation:
@@ -233,11 +232,14 @@ public class ToastNotifier(NotificationSound sound)
         return doc;
     }
 
-    internal static string AudioElement(Priority priority, bool mute) => priority switch
+    // mute: the app plays the chosen sound itself (or none), at every priority. Otherwise
+    // Windows sounds are used, with distinct ones for High and Urgent.
+    internal static string AudioElement(Priority priority, bool mute) => (mute, priority) switch
     {
-        Priority.Urgent => @"<audio src=""ms-winsoundevent:Notification.Looping.Alarm"" loop=""true"" />",
-        Priority.High   => @"<audio src=""ms-winsoundevent:Notification.Looping.Call"" />",
-        _               => mute ? @"<audio silent=""true"" />" : string.Empty,
+        (true, _)                => @"<audio silent=""true"" />",
+        (false, Priority.Urgent) => @"<audio src=""ms-winsoundevent:Notification.Looping.Alarm"" loop=""true"" />",
+        (false, Priority.High)   => @"<audio src=""ms-winsoundevent:Notification.Looping.Call"" />",
+        _                        => string.Empty,
     };
 
     // Renders up to three message action buttons (Windows allows 5; ntfy caps at 3).

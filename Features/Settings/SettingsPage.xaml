@@ -503,7 +503,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,24,0">
                             <ui:TextBlock Style="{StaticResource RowTitle}" Text="Notification sound" />
-                            <ui:TextBlock Style="{StaticResource RowDescription}" Text="Used for all topics, for priority Default and below. High and Urgent keep their own warning sounds. Applies immediately." />
+                            <ui:TextBlock Style="{StaticResource RowDescription}" Text="Used for all topics and priorities. With “Windows sound”, High and Urgent use their own Windows warning sounds. Applies immediately." />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <ComboBox x:Name="SoundBox" Width="170" SelectionChanged="OnSoundModeChanged">

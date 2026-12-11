@@ -117,9 +117,16 @@ public sealed class NotificationSoundTests : IDisposable
     }
 
     [Theory]
-    [InlineData(Priority.Default, true, "silent=\"true\"")]
-    [InlineData(Priority.High, true, "Looping.Call")]
-    [InlineData(Priority.Urgent, true, "Looping.Alarm")]
-    public void Only_normal_priorities_are_muted(Priority priority, bool mute, string expected) =>
-        Assert.Contains(expected, ToastNotifier.AudioElement(priority, mute));
+    [InlineData(Priority.Min)]
+    [InlineData(Priority.Default)]
+    [InlineData(Priority.High)]
+    [InlineData(Priority.Urgent)]
+    public void Own_sound_replaces_the_windows_sound_at_every_priority(Priority priority) =>
+        Assert.Equal("<audio silent=\"true\" />", ToastNotifier.AudioElement(priority, mute: true));
+
+    [Theory]
+    [InlineData(Priority.High, "Looping.Call")]
+    [InlineData(Priority.Urgent, "Looping.Alarm")]
+    public void Windows_mode_keeps_the_warning_sounds(Priority priority, string expected) =>
+        Assert.Contains(expected, ToastNotifier.AudioElement(priority, mute: false));
 }

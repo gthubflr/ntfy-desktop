@@ -19,7 +19,7 @@ public enum NotificationSoundMode
     Silent = 3,
 }
 
-/// <summary>What to do for a normal-priority notification: mute the toast's own sound and/or
+/// <summary>What to do for a notification: mute the toast's own sound and/or
 /// play <see cref="File"/> ourselves.</summary>
 public sealed record SoundChoice(bool MuteToast, string? File)
 {
@@ -29,7 +29,8 @@ public sealed record SoundChoice(bool MuteToast, string? File)
 /// <summary>
 /// The app-wide notification sound. Windows ignores custom audio files in toasts from
 /// unpackaged desktop apps, so for our own sounds the toast is muted and the file is played
-/// here. High and Urgent priority keep their distinct Windows sounds.
+/// here. The choice applies to every priority; only the Windows mode keeps the distinct High
+/// and Urgent sounds.
 /// Playback is plain PlaySound on a WAV (other formats are converted once): the WPF and MCI
 /// players depend on Windows Media Player components that fail on some machines.
 /// </summary>
